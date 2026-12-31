@@ -6,6 +6,6 @@
 
 <img width="100%" src="./cards/cdm.svg" alt="CDM · Concurrent Download Manager — A Rust download manager with parallel transfers, pause and resume. macOS and Windows clients, iOS simulator tested, Linux and Android planned.">
 
-<img width="49%" src="./cards/architects.svg" alt="Ramsar Architects Association — Website for the local architecture community in Ramsar."> <img width="49%" src="./cards/nikahome.svg" alt="NikaHome — Online bedding store for pillows, duvets and bed linen.">
+<img width="49%" src="./cards/architects.svg" alt="Ramsar Architects Association — Website for architects’ meetups in Ramsar."> <img width="49%" src="./cards/nikahome.svg" alt="NikaHome — Online bedding store for pillows, duvets and bed linen.">
 
 <a href="https://github.com/Arash-Goharrostami/workPlace-threeJS"><img width="49%" src="./cards/link0.svg" alt="Open Portfolio source"></a> <a href="https://github.com/Arash-Goharrostami?tab=repositories"><img width="49%" src="./cards/link1.svg" alt="Open All repositories"></a>

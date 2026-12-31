@@ -6,7 +6,7 @@ const repo='workPlace-threeJS'
 const projects=[
  ['portfolio','Interactive 3D Portfolio','Explore my work through a virtual desk built with Three.js.',site],
  ['cdm','CDM · Concurrent Download Manager','A Rust download manager with parallel transfers, pause and resume.',null],
- ['architects','Ramsar Architects Association','Website for the local architecture community in Ramsar.',null],
+ ['architects','Ramsar Architects Association','Website for architects’ meetups in Ramsar.',null],
  ['nikahome','NikaHome','Online bedding store for pillows, duvets and bed linen.',null]
 ]
 let stats=''
@@ -20,7 +20,6 @@ const text=(x,y,s,size=17,c='#eee',w=500)=>`<text x="${x}" y="${y}" font-family=
 const box=(x,y,w,h,c,r=12)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}"/>`
 const svg=(w,h,body,bg='#242424')=>`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${box(0,0,w,h,bg)}${body}</svg>`
 const seq=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
-const stroke=(d,c='#eee',w=2,extra='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" ${extra}/>`
 const tag=(s,c='#aaa')=>text(28,36,s,14,c,700)
 const photo=readFileSync('arash.png').toString('base64')
 const poster=readFileSync('linkedin.jpg').toString('base64')
@@ -44,22 +43,29 @@ ${text(30,410,'I’ve spent over seven years building software. I use JavaScript
 ${text(30,436,'that help parents track school rides in real time and retailers sell online. I’m now building',18,'#c7c9cb')}
 ${text(30,462,'CDM, a Rust download manager that fetches several parts of a file at once.',18,'#c7c9cb')}
 `,panel)
-const icons=[
- '<path fill="#eee" d="M17 8Q18 3 22 2Q22 6 17 8M16 10C8 5 3 14 8 23Q12 30 16 27Q21 30 25 21Q18 17 24 11Q21 7 16 10"/>',
- '<path fill="#eee" d="M4 5h11v10H4zm13 0h11v10H17zM4 17h11v10H4zm13 0h11v10H17z"/>',
- '<ellipse cx="16" cy="16" rx="10" ry="14" fill="#eee"/><ellipse cx="16" cy="20" rx="7" ry="8" fill="#222"/><path d="M12 12l4 4 4-4-4-2z" fill="#333"/><circle cx="13" cy="8" r="1.6"/><circle cx="19" cy="8" r="1.6"/>'+stroke('M4 27l6-2m12 0 6 2','#eee',3),
- stroke('M10 2h12q3 0 3 3v22q0 3-3 3H10q-3 0-3-3V5q0-3 3-3M14 5h4M14 27h4'),
- '<path fill="#eee" d="M2 23a14 14 0 0 1 28 0z"/>'+stroke('M9 12L5 5m18 7 4-7')+'<circle cx="10" cy="18" r="1.6"/><circle cx="22" cy="18" r="1.6"/>'
-]
-const platforms=['macOS','Windows','Linux','iOS','Android'].map((name,i)=>`<g transform="translate(${28+i*125} 148)">${icons[i]}${text(38,22,name,17,'white',600)}${text(3,56,['Native client','Native client','Planned','Simulator tested','Planned'][i],14,'#bbb')}</g>`).join('')
-const {laptop,transfer,villa,bedding}=scenes()
+// Original SVGs from https://github.com/simple-icons/simple-icons/tree/11.15.0/icons
+const platforms=[
+ ['apple','macOS','Native client'],
+ ['windows11','Windows','Native client'],
+ ['linux','Linux','Planned'],
+ ['ios','iOS','Simulator tested'],
+ ['android','Android','Planned']
+].map(([icon,name,status],i)=>{
+ const logo=readFileSync(`icons/${icon}.svg`,'utf8').trim()
+ const width=icon==='ios'?48:28
+ return `<g transform="translate(${28+i*125} 148)">
+ <svg x="2" y="2" width="${width}" height="28" fill="#eee">${logo}</svg>
+${icon==='ios'?'':text(38,22,name,17,'white',600)}
+ ${text(3,56,status,14,'#bbb')}</g>`
+}).join('')
+const {cube,transfer,villa,bedding}=scenes()
 const portfolio=svg(900,218,tag('01    /    PERSONAL WEBSITE','#474747')+
  text(28,84,projects[0][1],34,'#111',700)+text(28,119,projects[0][2],18,'#333')+
- box(28,144,139,40,'#151515',20)+text(49,170,'Visit site   ↗',17,'white',600)+text(186,170,'JavaScript · Three.js'+stats,15,'#333')+laptop,'#bcbcbc')
+ box(28,144,139,40,'#151515',20)+text(49,170,'Visit site   ↗',17,'white',600)+text(186,170,'JavaScript · Three.js'+stats,15,'#333')+cube,'#bcbcbc')
 const cdm=svg(900,230,tag('02    /    RUST     ·     IN DEVELOPMENT','#ccc')+
  text(28,81,projects[1][1],30,'white',700)+text(28,115,projects[1][2],18,'#ddd')+platforms+transfer,'#303030')
 const architects=svg(440,326,tag('03    /    ARCHITECTURE','#444')+
- text(28,74,projects[2][1],24,'#171717',700)+text(28,100,'Association website · Ramsar',16,'#444')+villa,'#cdcdcd')
+ text(28,74,projects[2][1],24,'#171717',700)+text(28,100,'Architect meetups · Ramsar',16,'#444')+villa,'#cdcdcd')
 const shop=svg(440,326,tag('04    /    BEDDING STORE','#ccc')+text(28,74,'NikaHome',28,'white',700)+text(28,100,'Pillows, duvets and bed linen',16,'#ddd')+bedding,'#424242')
 mkdirSync('cards',{recursive:true})
 const img=(id,art,alt,width,url)=>{

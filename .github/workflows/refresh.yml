@@ -5,7 +5,7 @@ on:
     - cron: '17 4 * * *'
   push:
     branches: [main]
-    paths: ['build.mjs', 'scenes.mjs', 'linkedin.jpg', 'arash.png', '.github/workflows/refresh.yml']
+    paths: ['build.mjs', 'scenes.mjs', 'icons/*.svg', 'linkedin.jpg', 'arash.png', '.github/workflows/refresh.yml']
 permissions:
   contents: write
 jobs:

@@ -6,126 +6,179 @@ const fmt=n=>+n.toFixed(2)
 const ease=u=>{u=Math.min(1,Math.max(0,u));return u*u*(3-2*u)}
 const loop=t=>.5-.5*cos(tau*t)
 const pt=(x,y)=>fmt(x)+' '+fmt(y)
-const path=(d,c,s='none',w=1)=>`<path d="${d}" fill="${c}" stroke="${s}" stroke-width="${w}"/>`
 const oval=(x,y,a,b,c)=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${c}"/>`
-const rect=(x,y,w,h,r,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}"/>`
 const grad=(id,colors,axis='x2="0" y2="1"')=>`<defs><linearGradient id="${id}" ${axis}>${colors.split(' ').map((c,i,a)=>`<stop offset="${i/(a.length-1)}" stop-color="#${c}"/>`).join('')}</linearGradient></defs>`
-function motion(tag,attrs,channels,children='',n=36){
+function motion(tag,attrs,channels,children='',n=36,seconds=6){
  let keys=''
  for(const [name,fn] of Object.entries(channels)){
   const value=t=>{const x=fn(t);return typeof x==='number'?fmt(x):x}
   attrs+=' '+name+'="'+value(time??0)+'"'
-  if(time===null) keys+='<animate attributeName="'+name+'" dur="6s" repeatCount="indefinite" values="'+Array.from({length:n+1},(_,i)=>value(i/n)).join(';')+'"/>'
+  if(time===null) keys+='<animate attributeName="'+name+'" dur="'+seconds+'s" repeatCount="indefinite" values="'+Array.from({length:n+1},(_,i)=>value(i/n)).join(';')+'"/>'
  }
  return '<'+tag+' '+attrs+'>'+keys+children+'</'+tag+'>'
 }
-const move=(x,y,body)=>motion('svg','width="440" height="340" overflow="visible"',{x,y},body)
-const fade=(fn,body)=>motion('g','',{opacity:fn},body)
-const shape=(d,c,s='none',w=1)=>motion('path',`fill="${c}" stroke="${s}" stroke-width="${w}" stroke-linejoin="round"`,{d},'',24)
-// Orthographic laptop. Hinge angle and camera orbit drive all four corners of each face.
-function laptop(){
- const point=(t,x,z,h=0)=>{
-  const a=.43*cos(t*tau),b=.34+.10*sin(t*tau)
-  return pt(727+x*cos(a)-z*sin(a),152+(x*sin(a)+z*cos(a))*sin(b)-h*cos(b)-5*loop(t))
+// Mirror_Cube piece boundaries in WorkPlace/public/models/rubiksCube.glb,
+// relative to the puzzle's core. The unequal outer pieces change its silhouette.
+function cube(){
+ const x=[-1.2,-.5,.5,1.8],y=[-2.1,-.5,.5,.9],z=[-1.6,-.5,.5,1.4]
+ const quarter=PI/2
+ const angle=(layer,t)=>{
+  const u=ease((2*Math.min(t,1-t)-.06)/.88)
+  const twist=[ease((u-.38)/.43),0,-ease((u-.12)/.4)][layer]
+  return .68+quarter*(u+twist)
  }
- const lid=(t,x,y)=>{
-  const a=1.77-.91*Math.pow(loop(t),5)
-  return point(t,x,-46+y*cos(a),y*sin(a))
- }
- const plane=(map,x,y,w,h,c,s='none',sw=1)=>shape(t=>'M'+[map(t,x,y),map(t,x+w,y),map(t,x+w,y+h),map(t,x,y+h)].join('L')+'Z',c,s,sw)
- const deck=(...args)=>plane(point,...args)
- const screen=(...args)=>plane(lid,...args)
- return grad('alu','666666 f9f9f9 bbbbbb 777777','x2="1" y2=".2"')+
- oval(730,184,141,16,'#a5a5a5')+
- deck(-106,-47,212,106,'#444')+
- shape(t=>'M'+[point(t,-106,59),point(t,106,59),point(t,102,59,-7),point(t,-102,59,-7)].join('L')+'Z','url(#alu)')+
- deck(-106,-46,212,105,'url(#alu)','#555')+
- deck(-91,-34,182,54,'#333')+
- seq(5,i=>deck(-90,-33+i*10.6,180,9,'#171717','#666',.65))+
- seq(13,i=>deck(-80+i*13,-33,1.3,52,'#909090'))+
- deck(-33,25,66,29,'#cacaca','#777',.7)+
- screen(-105,0,210,113,'#191919','#555',2)+screen(-98,7,196,98,'#292929')+
- screen(-97,95,194,9,'#444')+seq(3,i=>screen(-92+i*7,98,4,3,'#ccc'))+
- screen(-96,8,35,86,'#202020')+
- seq(7,i=>screen(-91,86-i*9,13+(i*7)%16,2,'#777'))+
- seq(9,i=>{const x=-52+(i%3)*8,y=85-i*8
- return shape(t=>{const w=(33+(i*29)%87)*(.1+.9*ease((t-.05*i)*8)*(1-ease((t-.72)*5)))
- return 'M'+[lid(t,x,y),lid(t,x+w,y),lid(t,x+w,y+3),lid(t,x,y+3)].join('L')+'Z'},['#efefef','#999','#ccc'][i%3])})+
- screen(-52,12,8,3,'#fff')
-}
-// Each lane follows its own spline, synchronised with the circular transfer meter.
-function transfer(){
- const progress=t=>ease(t/.72)*(1-ease((t-.9)*10))
- const stream=seq(9,i=>{
-  const curve=(u,t)=>pt(654+118*u,113+(i-4)*19*(1-u)+sin(u*6.28-t*tau+i*.48)*25*sin(u*PI))
-  return shape(t=>'M'+Array.from({length:23},(_,k)=>curve(k/22,t)).join('L'),'none','#606060',1)+
-  seq(2,j=>motion('path','fill="none" stroke="#f4f4f4" stroke-linecap="round" stroke-width="2.4"',{
-   d:t=>{const u=(t*2+j*.5+i*.137)%1;return 'M'+curve(Math.max(0,u-.067),t)+'L'+curve(u,t)},
-   opacity:t=>{const u=(t*2+j*.5+i*.137)%1;return ease(u*10)*ease((1-u)*10)*(1-ease((t-.64)*11))}
-  },'',90))
+ const shadow=motion('ellipse','cy="195" rx="89" ry="11" fill="#999"',{
+  cx:t=>727+40*(.3*cos(angle(0,t))+.6*sin(angle(0,t)))
+ },'',80,20)
+ const tiles=seq(3,k=>{
+  const project=([a,b,h],t)=>{
+   const r=angle(k,t)
+   return pt(727+40*(a*cos(r)-b*sin(r)),107+15*(a*sin(r)+b*cos(r))-37*h)
+  }
+  const tile=(corners,fill)=>motion('path',`fill="${fill}" stroke="#202020" stroke-width="2.8" stroke-linejoin="round"`,{
+   d:t=>'M'+corners.map(p=>project(p,t)).join('L')+'Z'
+  },'',80,20)
+  const sides=seq(4,i=>{
+   const along=i%2?y:x
+   const edge=(v,h)=>[[v,y[3],h],[x[3],v,h],[v,y[0],h],[x[0],v,h]][i]
+   const light=t=>cos(angle(k,t)-i*quarter)
+   return motion('g','',{opacity:t=>Number(light(t)>0)},seq(3,j=>
+    tile([edge(along[j],z[k]),edge(along[j+1],z[k]),edge(along[j+1],z[k+1]),edge(along[j],z[k+1])],
+     i%2?'url(#silver)':'url(#steel)')),80,20)
+  })
+  const top=(l,r,b,f)=>tile([[l,b,z[k+1]],[r,b,z[k+1]],[r,f,z[k+1]],[l,f,z[k+1]]],k===2?'url(#mirror)':'#333')
+  return sides+(k===2?seq(3,i=>seq(3,j=>top(x[i],x[i+1],y[j],y[j+1]))):top(x[0],x[3],y[0],y[3]))
  })
- const check=t=>ease((t-.66)*12)*(1-ease((t-.91)*12))
- return stream+oval(805,113,72,72,'#222')+
- seq(48,i=>{const a=i*tau/48;return path('M'+pt(805+65*sin(a),113-65*cos(a))+'L'+pt(805+70*sin(a),113-70*cos(a)),'none','#888',1.4)})+
- oval(805,113,56,56,'#151515')+
- motion('circle','cx="805" cy="113" r="56" fill="none" stroke="#eee" stroke-width="5" stroke-dasharray="351.86" stroke-linecap="round" transform="rotate(-90 805 113)"',{'stroke-dashoffset':t=>352*(1-progress(t))})+
- fade(t=>1-check(t),seq(10,i=>fade(t=>Number(Math.round(9*progress(t))===i),`<text x="805" y="122" font-family="Arial" font-weight="700" fill="#eee" font-size="26" text-anchor="middle">${Math.round(i/9*100)}%</text>`)))+
- fade(check,path('M780 112l17 17 33-36','none','white',6))
+ return grad('mirror','ffffff e2e2e2 fafafa')+grad('silver','bcbcbc 999999 777777')+
+  grad('steel','eeeeee bbbbbb dddddd')+shadow+tiles
 }
-// Axonometric cutaway. Floor plates separate from the glazed structural bays.
+function transfer(){
+ const project=(x,y,z,t)=>{
+  const a=.16+.5*loop(t+.25)
+  return pt(762+x*cos(a)-y*sin(a),181+.32*(x*sin(a)+y*cos(a))-z)
+ }
+ const panel=(fill,corners,stroke='#444')=>motion('path',
+  `fill="${fill}" stroke="${stroke}" stroke-width="1" stroke-linejoin="round"`,
+  {d:t=>'M'+corners(t).map(p=>project(...p,t)).join('L')+'Z'},'',80,10)
+ const wall=(color,x,y,r,f)=>panel(color,()=>[[x,y,0],[r,f,0],[r,f,61],[x,y,61]])
+ const lid=(side,outer)=>panel(outer?'#eee':'#bbb',t=>{
+  const open=outer ? .025 : .15,close=outer ? .85 : .725
+  const angle=2.24*(ease((t-open)/.125)-ease((t-close)/.125))
+  const reach=side*35*cos(angle),z=61+35*sin(angle)
+  if(outer){
+   const y=side*35
+   return [[-56,y,61],[56,y,61],[56,y-reach,z],[-56,y-reach,z]]
+  }
+  const x=side*56
+  return [[x,-35,61],[x-reach,-35,z],[x-reach,35,z],[x,35,61]]
+ })
+ const papers=seq(3,i=>{
+  const start=.2+i*.14
+  const sheet=(color,points,stroke)=>panel(color,t=>{
+   const u=ease((t-start)/.25),a=(i===1?-1:1)*.32*(1-u)
+   return points.map(([x,y])=>[x*cos(a)-y*sin(a),x*sin(a)+y*cos(a),149-138*u-y*(.33+.13*sin(u*tau))])
+  },stroke)
+  return motion('g','',{opacity:t=>ease((t-start)*25)*(1-ease((t-start-.23)*50))},
+   sheet('#fff',[[-32,-22],[23,-22],[32,-13],[32,22],[-32,22]])+
+   sheet('#bbb',[[23,-22],[23,-13],[32,-13]],'#888')+
+   seq(3,j=>{const y=-11+j*10,r=j===2?6:15
+    return sheet('#999',[[-23,y],[r,y],[r,y+2],[-23,y+2]],'none')
+   }),80,10)
+ })
+ // The rear flap passes behind the side flaps as it lifts off them.
+ const rear=raised=>{
+  const visible=t=>(t>=.0625 && t<.9375)===raised
+  const flap=lid(-1,true)
+  if(time!==null) return visible(time)?flap:''
+  const states=[0,.0625,.9375,1].map(t=>visible(t)?'visible':'hidden').join(';')
+  return `<g visibility="${states.split(';')[0]}"><animate attributeName="visibility" calcMode="discrete" dur="10s" repeatCount="indefinite" keyTimes="0;.0625;.9375;1" values="${states}"/>${flap}</g>`
+ }
+ return oval(762,188,89,20,'#202020')+
+  panel('#222',()=>[[-56,-35,0],[56,-35,0],[56,35,0],[-56,35,0]])+
+  wall('#555',-56,-35,56,-35)+wall('#777',-56,-35,-56,35)+
+  rear(true)+lid(-1,false)+papers+wall('#999',56,-35,56,35)+wall('#ddd',-56,35,56,35)+
+  lid(1,false)+rear(false)+lid(1,true)+
+  panel('#fff',()=>[[-49,35,17],[49,35,17],[49,35,44],[-49,35,44]],'#bbb')+
+  motion('path','id="filename" fill="none"',{d:t=>'M'+project(-49,35,26,t)+'L'+project(49,35,26,t)},'',80,10)+
+  '<text font-family="Arial,sans-serif" font-size="13" font-weight="700" fill="#222" text-anchor="middle"><textPath xlink:href="#filename" startOffset="50%">archive.zip</textPath></text>'
+}
+// A quarter turn keeps the same two facades visible throughout the orbit.
+function orbit(){
+ const project=([x,y,z],t)=>{
+  const angle=loop(t+.25)*PI/2
+  return pt(220+x*cos(angle)-y*sin(angle),261+.28*(x*sin(angle)+y*cos(angle))-z)
+ }
+ const face=(color,...corners)=>{
+  const outline=t=>'M'+corners.map(p=>project(p,t)).join('L')+'Z'
+  return motion('path',`fill="${color}" stroke="${color}" stroke-width=".45" stroke-linejoin="round"`,{d:outline},'',48,36)
+ }
+ function slab(x,y,z,w,d,h,top,front,side){
+  const r=x+w,f=y+d,u=z+h
+  return face(front,[x,f,z],[r,f,z],[r,f,u],[x,f,u])+
+   face(side,[r,y,z],[r,f,z],[r,f,u],[r,y,u])+
+   face(top,[x,y,u],[r,y,u],[r,f,u],[x,f,u])
+ }
+ return {project,face,slab}
+}
 function villa(){
- const project=(x,y,z)=>pt(218+x-y,263+(x+y)*.28-z)
- function face(c,...corners){return path('M'+corners.map(p=>project(...p)).join('L')+'Z',c,'#494949',.55)}
- function block(x,y,w,d,h,top,l,r,z=0){
-  return face(l,[x,y+d,z],[x+w,y+d,z],[x+w,y+d,h+z],[x,y+d,h+z])+
-   face(r,[x+w,y,z],[x+w,y+d,z],[x+w,y+d,h+z],[x+w,y,h+z])+
-   face(top,[x,y,h+z],[x+w,y,h+z],[x+w,y+d,h+z],[x,y+d,h+z])
+ const {face,slab}=orbit()
+ function windows(x,y,z,w,d,h){
+  const f=y+d,r=x+w
+  return face('url(#glass)',[x,f,z],[r,f,z],[r,f,z+h],[x,f,z+h])+
+   face('#303030',[r,y,z],[r,f,z],[r,f,z+h],[r,y,z+h])+
+   seq(10,i=>face('#222',[x+i*w/10,f,z],[x+i*w/10+2,f,z],[x+i*w/10+2,f,z+h],[x+i*w/10,f,z+h]))+
+   seq(6,i=>face('#888',[r,y+i*d/6,z],[r,y+i*d/6+1.5,z],[r,y+i*d/6+1.5,z+h],[r,y+i*d/6,z+h]))
  }
- const tree=(x,y,h)=>{
-  const p=project(x,y,0)
-  return `<g transform="translate(${p})">`+oval(0,0,13,3,'#999')+rect(-1,-18,2,18,0,'#444')+seq(6,i=>path('M0 '+(-h+i*6)+'l'+(-5-i*1.6)+' 18  '+(10+i*3.2)+' 0Z',i%2?'#555':'#666'))+'</g>'
- }
- const layer=(i,body)=>move(()=>0,t=>-i*10*ease((loop(t)-.06*i)*1.5),body)
- const bay=(x,y,w,d,z)=>block(x,y,w,d,31,'#808080','#4b4b4b','#252525',z)+
- seq(12,i=>block(x+i*w/12,y+d,1.3,1,31,'#fff','#ccc','#777',z))+
- seq(8,i=>block(x+w,y+i*d/8,1,1,31,'#fff','#ccc','#aaa',z))+
- block(x+6,y+d,28,2,31,'#eee','#d0d0d0','#777',z)
- return oval(220,276,184,32,'#b3b3b3')+tree(-114,-49,82)+tree(-135,-27,64)+tree(92,-80,76)+
- block(-107,-67,214,134,6,'#eee','#888','#555')+
- layer(1,bay(-77,-48,153,93,6))+
- layer(2,block(-93,-56,184,113,6,'#f8f8f8','#dedede','#888',37))+
- layer(3,bay(-51,-40,125,78,43))+
- layer(4,block(-64,-49,149,97,5,'#fafafa','#ddd','#888',74)+block(-40,-31,58,32,2,'#777','#555','#222',79)+seq(5,i=>block(-39+i*11,-31,1,32,1,'#eee','#aaa','#aaa',81)))+
- tree(-92,63,79)+tree(99,47,63)+tree(100,24,80)
+ return grad('glass','252525 555555 858585')+
+  oval(220,266,180,40,'#b7b7b7')+
+  slab(-142,-92,0,284,184,6,'#eee','#999','#777')+
+  slab(-129,54,7,160,29,1,'#777','#ddd','#aaa')+
+  seq(3,i=>slab(49,79-i*10,6,66,10,2+i*2,'#fafafa','#aaa','#888'))+
+  slab(-125,-83,6,250,132,6,'#ddd','#aaa','#888')+
+  windows(-111,-73,12,222,107,43)+
+  slab(-117,-75,12,51,116,43,'#fff','#eee','#aaa')+
+  slab(100,-71,12,17,43,43,'#fff','#eee','#999')+
+  seq(8,i=>slab(12+i*5,35,12,2,6,43,'#444','#333','#222'))+
+  slab(-133,-86,55,266,135,8,'#ddd','#fff','#aaa')+
+  windows(-99,-72,63,193,85,40)+
+  slab(-105,-75,63,44,94,40,'#fff','#eee','#aaa')+
+  seq(8,i=>slab(95,-68+i*5,63,6,2,40,'#555','#444','#222'))+
+  `<g opacity=".35">`+
+  face('#aaa',[-118,41,63],[119,41,63],[119,41,80],[-118,41,80])+
+  face('#888',[119,-74,63],[119,41,63],[119,41,80],[119,-74,80])+'</g>'+
+  slab(-118,40,79,237,1,1,'#333','#333','#333')+
+  slab(118,-74,79,1,115,1,'#333','#333','#333')+
+  slab(-117,-82,103,230,114,8,'#fff','#eee','#999')+
+  face('#ddd',[-110,-75,111],[106,-75,111],[106,25,111],[-110,25,111])+
+  slab(-78,-62,111,58,32,5,'#fafafa','#999','#777')
 }
-// Bedding: independently settling pillows and a continuous draped quilt surface.
 function bedding(){
- const pillow=(x,y,w,h,delay,color)=>move(()=>x,t=>y-24*Math.pow(loop(t+delay),6)+3*sin(t*tau+delay*9),
-  path(`M0 0Q${w/2} 7 ${w} 0Q${w-5} ${h/2} ${w} ${h}Q${w/2} ${h-5} 0 ${h}Q5 ${h/2} 0 0Z`,color,'#777',1)+
-  path(`M3 4Q${w/2} 10 ${w-4} 4M3 4l12 9M${w-4} 4l-10 10`,'none','#fff',.8))
- const wave=(x,t)=>sin(t*tau*2-x*.026)*6+cos(t*tau-x*.065)*2
- const point=(u,v,t)=>{
-  const x=220+(u-.5)*(228+52*Math.min(1,v*1.6))
-  const y=207+v*80+wave(x,t)*(1-v*.7)+Math.pow(v,3)*sin(31*u)*3-16*loop(t)*Math.pow(1-v,2)
-  return pt(x,y)
+ const {project,face,slab}=orbit()
+ function cushion(x,y,z,w,h,depth,fill){
+  const outline=t=>{
+   const p=(u,v)=>project([x+w*u,y+depth*v,z+h*(1-v)],t)
+   return `M${p(0,0)}Q${p(.5,.08)} ${p(1,0)}Q${p(1.09,.5)} ${p(1,1)}Q${p(.5,1.08)} ${p(0,1)}Q${p(-.09,.5)} ${p(0,0)}Z`
+  }
+  return motion('path',`fill="url(#${fill})" stroke="#888" stroke-width=".7"`,{d:outline},'',48,36)
  }
- const line=(from,to,n,fn)=>Array.from({length:n+1},(_,i)=>fn(from+(to-from)*i/n)).join('L')
- const across=(v,t,rev=false)=>line(rev?1:0,rev?0:1,26,u=>point(u,v,t))
- return grad('quilt','fafafa c8c8c8 e3e3e3 959595 b5b5b5')+grad('linen','ebebeb ffffff cccccc 999999')+
- grad('velvet','777777 555555 333333')+grad('fold','666666 444444 6b6b6b')+
- oval(220,296,187,12,'#262626')+rect(101,132,238,123,20,'url(#velvet)')+
- seq(13,i=>rect(111+17*i,142,15,80,7,'url(#velvet)'))+
- seq(2,i=>{const x=51+i*338;return rect(x-24,227,48,53,4,'#272727')+rect(x-25,226,50,5,2,'#888')+rect(x-3,174,6,52,2,'#aaa')+
- fade(t=>.2+.65*loop(t+i*.2),oval(x,181,31,31,'#616161'))+path('M'+(x-14)+' 154h28l10 34h-48Z','url(#linen)')+oval(x,225,12,2,'#ccc')})+
- rect(88,228,264,71,10,'#252525')+
- pillow(111,160,108,58,0,'url(#linen)')+pillow(221,160,108,58,.12,'url(#linen)')+
- pillow(148,179,73,43,.21,'url(#fold)')+pillow(221,179,73,43,.31,'url(#fold)')+
- shape(t=>'M'+across(0,t)+'L'+across(1,t,true)+'Z','url(#quilt)')+
- seq(13,i=>shape(t=>'M'+line(0,1,8,v=>point(i/12,v,t)),'none',i%2?'#aaa':'#eee',1))+
- seq(4,i=>shape(t=>'M'+across(.25+i*.23,t),'none','#aaa',.9))+
- shape(t=>'M'+across(0,t)+'L'+across(.23,t,true)+'Z','url(#linen)','#bbb',.8)+
- shape(t=>'M'+across(.43,t)+'L'+across(.65,t,true)+'Z','url(#fold)')+
- seq(28,i=>shape(t=>'M'+line(.43,.69,3,v=>point((i+.5)/28,v,t)),'none','#888',.9))
+ const linen='url(#linen)'
+ return grad('linen','dedede ffffff f5f5f5 cccccc')+grad('velvet','999999 666666 444444')+
+  grad('throw','555555 777777 555555')+
+  oval(220,271,173,39,'#303030')+
+  seq(4,i=>slab(i%2?83:-93,i<2?-110:99,0,10,10,13,'#444','#222','#171717'))+
+  slab(-106,-126,7,212,15,93,'#aaa','#555','#333')+
+  seq(12,i=>cushion(-104+i*17.4,-110,35,16,63,0,'velvet'))+
+  slab(-101,-111,11,202,233,19,'#777','#555','#333')+
+  slab(-98,-110,30,196,228,17,'#eee','#bbb','#aaa')+
+  seq(2,i=>cushion(-94+i*96,-106,46,90,39,30,'linen'))+
+  seq(2,i=>cushion(-70+i*73,-75,46,67,26,24,'velvet'))+
+  slab(-104,-49,21,208,174,33,linen,'#ccc','#aaa')+
+  seq(9,i=>face('#ccc',[-84+i*21,-20,54],[-83+i*21,-20,54],[-83+i*21,125,54],[-84+i*21,125,54]))+
+  slab(-106,-48,53,212,32,7,linen,'#bbb','#999')+
+  slab(-107,51,54,214,47,3,'url(#throw)','#444','#555')+
+  face('#555',[107,51,54],[107,98,54],[107,98,13],[107,51,13])+
+  seq(11,i=>face('#888',[107,52+i*4,54],[107,52.6+i*4,54],[107,52.6+i*4,11],[107,52+i*4,11]))+
+  seq(11,i=>face('#999',[-107,52+i*4,57],[107,52+i*4,57],[107,52.6+i*4,57],[-107,52.6+i*4,57]))
 }
-return {laptop:laptop(),transfer:transfer(),villa:villa(),bedding:bedding()}
+return {cube:cube(),transfer:transfer(),villa:villa(),bedding:bedding()}
 }
