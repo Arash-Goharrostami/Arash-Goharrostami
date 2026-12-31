@@ -21,27 +21,25 @@ const box=(x,y,w,h,c,r=12)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" 
 const svg=(w,h,body,bg='#242424')=>`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${box(0,0,w,h,bg)}${body}</svg>`
 const seq=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
 const tag=(s,c='#aaa')=>text(28,36,s,14,c,700)
-const photo=readFileSync('arash.png').toString('base64')
 const poster=readFileSync('linkedin.jpg').toString('base64')
 const panel='#1d2023'
-const header=svg(900,477,`
+const header=svg(900,512,`
 <defs>
- <clipPath id="cover"><rect width="900" height="250" rx="12"/></clipPath>
- <clipPath id="portrait"><circle cx="119" cy="208" r="85"/></clipPath>
+ <clipPath id="cover"><rect width="900" height="330" rx="12"/></clipPath>
 </defs>
 <g clip-path="url(#cover)">
+ <g transform="translate(-308 0) scale(1.4)">
  <image width="900" height="225" xlink:href="data:image/jpeg;base64,${poster}"/>
  <rect x="476" y="80" width="401" height="31" fill="#070707"/>
  <text x="829" y="101" text-anchor="end" font-family="Arial,sans-serif" font-size="17" font-weight="500" fill="#ddd">Full-Stack Developer  /  JavaScript + TypeScript</text>
+ </g>
 </g>
-<rect y="225" width="900" height="252" fill="${panel}"/>
-<circle cx="119" cy="208" r="90" fill="#080808"/>
-<image x="34" y="123" width="170" height="170" clip-path="url(#portrait)" xlink:href="data:image/png;base64,${photo}"/>
-${text(30,341,'Arash Goharrostami',32,'#f5f5f5',700)}
-${text(30,374,'Full-Stack Developer',21,'#eee',500)}
-${text(30,410,'I’ve spent over seven years building software. I use JavaScript and TypeScript to build apps',18,'#c7c9cb')}
-${text(30,436,'that help parents track school rides in real time and retailers sell online. I’m now building',18,'#c7c9cb')}
-${text(30,462,'CDM, a Rust download manager that fetches several parts of a file at once.',18,'#c7c9cb')}
+<rect y="315" width="900" height="197" fill="${panel}"/>
+${text(30,366,'Arash Goharrostami',32,'#f5f5f5',700)}
+${text(30,399,'Full-Stack Developer',21,'#eee',500)}
+${text(30,435,'I’ve spent over seven years building software. I use JavaScript and TypeScript to build apps',18,'#c7c9cb')}
+${text(30,461,'that help parents track school rides in real time and retailers sell online. I’m now building',18,'#c7c9cb')}
+${text(30,487,'CDM, a Rust download manager that fetches several parts of a file at once.',18,'#c7c9cb')}
 `,panel)
 // Original SVGs from https://github.com/simple-icons/simple-icons/tree/11.15.0/icons
 const platforms=[
