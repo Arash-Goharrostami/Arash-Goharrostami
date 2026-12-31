@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="180" height="88" viewBox="0 0 180 88"><rect x="0" y="0" width="180" height="88" rx="12" fill="#1d2023"/>
+ <rect x="0" width="180" height="88" fill="#1d2023"/>
+ <rect width="180" height="50" fill="#1d2023"/>
+ <path d="M0 10H180" stroke="#3b3e40"/>
+ <g transform="translate(26 33)" fill="none" stroke="#e1e3e5" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.6" ry="10"/><path d="M2 12h20"/></g>
+ <text x="61" y="51" font-family="Arial,sans-serif" font-size="18" font-weight="500" fill="#e1e3e5">Website</text></svg>
